@@ -25,7 +25,7 @@ A ComfyUI custom node for looping through images in a folder with a visual libra
   - ▶ **Run**: Resets the index and starts the automatic loop.
   - ⏹ **Stop**: Stops the automatic loop.
   - 🔗 **Sel ON/OFF**: Toggles between using only library-selected images or all images in the folder.
-  - 👁 **Prev ON/OFF**: Toggles the image preview panel below the buttons. The preview updates automatically with each execution.
+  - 👁 **Prev ON/OFF**: Toggles the image preview panel below the buttons. The preview updates automatically with each execution. Stretch the node vertically to enlarge the preview.
 
 - **Flexible Sorting & Range**:
   - Sort modes: `ascending` / `descending` / `random`.
@@ -35,6 +35,9 @@ A ComfyUI custom node for looping through images in a folder with a visual libra
   - Outputs multiple images at once according to `batch_size`.
   - If the final batch has fewer remaining images than `batch_size`, the last image is repeated to fill the batch (no wrap-around to the start).
   - Automatically resizes images to match the first image's resolution when sizes differ.
+
+- **Nodes 2.0 Support**:
+  - Works with both Nodes 2.0 (Modern Node Design) and the classic canvas view.
 
 - **i18n Support**:
   - UI language is automatically detected from the browser's language setting.

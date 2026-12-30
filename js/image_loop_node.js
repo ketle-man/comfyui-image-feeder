@@ -34,7 +34,7 @@ app.registerExtension({
 			const container = document.createElement("div");
 			container.style.cssText =
 				"display:flex;align-items:center;justify-content:center;gap:4px;" +
-				"padding:5px;margin-top:5px;box-sizing:border-box;width:100%;";
+				"padding:5px;margin-top:5px;box-sizing:border-box;width:100%;flex:0 0 auto;";
 
 			// ---- ボタン生成 ----
 			const runBtn  = makeBtn(t("node.run"),      "#2a7a3a", t("node.run_title"));
@@ -63,17 +63,29 @@ app.registerExtension({
 			}
 
 			// ---- プレビューパネル ----
+			// 高さは最小値だけ決め、ノードを伸ばした分はプレビューに割り当てる
+			const CONTROLS_H = 46;
 			const PREVIEW_H = 204;
+			const getMinHeight = () => CONTROLS_H + (previewOn ? PREVIEW_H : 0);
 			const previewPanel = document.createElement("div");
 			previewPanel.style.cssText =
-				`width:100%;height:${PREVIEW_H}px;padding:4px 5px 0;` +
+				`position:relative;width:100%;flex:1 1 ${PREVIEW_H}px;min-height:0;` +
 				"box-sizing:border-box;display:none;";
 			const previewImg = document.createElement("img");
 			previewImg.alt = "";
+			previewImg.draggable = false;
+			// 絶対配置で画像の固有サイズをレイアウトから切り離す（Nodes 2.0 でのはみ出し防止）
 			previewImg.style.cssText =
-				"width:100%;height:100%;object-fit:contain;border-radius:4px;" +
+				"position:absolute;left:5px;top:4px;width:calc(100% - 10px);height:calc(100% - 4px);" +
+				"object-fit:contain;border-radius:4px;" +
 				"background:#0d0d0d;display:block;visibility:hidden;";
 			previewPanel.append(previewImg);
+
+			// ---- 外側ラッパー（ボタン行 + プレビューパネル）----
+			const outerWrapper = document.createElement("div");
+			outerWrapper.style.cssText =
+				"display:flex;flex-direction:column;width:100%;height:100%;box-sizing:border-box;";
+			outerWrapper.append(container, previewPanel);
 
 			let previewOn = false;
 			function updatePrevBtn(on) {
@@ -86,6 +98,7 @@ app.registerExtension({
 				const lastPath = existing?.lastPath ?? null;
 				_nodePreviewStates.set(String(node.id), { on, img: previewImg, lastPath });
 				previewPanel.style.display = on ? "block" : "none";
+				outerWrapper.style.minHeight = `${getMinHeight()}px`;
 				if (on && lastPath) {
 					previewImg.style.visibility = "visible";
 					previewImg.src =
@@ -97,7 +110,6 @@ app.registerExtension({
 				node.setSize(sz);
 				node.setDirtyCanvas(true, true);
 			}
-			setPreview(false);
 
 			// 初期登録
 			setRunning(false);
@@ -130,18 +142,15 @@ app.registerExtension({
 
 			container.append(runBtn, stopBtn, libBtn, selBtn, prevBtn);
 
-			// ---- 外側ラッパー（ボタン行 + プレビューパネル）----
-			const outerWrapper = document.createElement("div");
-			outerWrapper.style.cssText = "width:100%;";
-			outerWrapper.append(container, previewPanel);
-
 			// ---- DOM ウィジェット登録 ----
-			const domWidget = node.addDOMWidget(
+			// 注意: serialize の指定は変えない（保存済みワークフローの widgets_values の要素数が変わる）
+			node.addDOMWidget(
 				"image_loop_controls",
 				"image_loop_controls",
 				outerWrapper,
-				{ getValue() { return ""; }, setValue() {} }
+				{ getValue() { return ""; }, setValue() {}, getMinHeight }
 			);
+			setPreview(false);
 
 			// ウィジェットの隠蔽と初期化
 			const hideWidget = (name) => {
@@ -163,15 +172,12 @@ app.registerExtension({
 				// ボタンが収まる最小幅を保証
 				node.min_size = [277, 50];
 				const sz = node.computeSize();
-				sz[0] = Math.max(sz[0], 277);
+				// ワークフロー読み込み時に復元された幅は維持する
+				sz[0] = Math.max(sz[0], 277, node.size?.[0] ?? 0);
 				node.setSize(sz);
 				node.setDirtyCanvas(true, true);
 			}, 20);
 			
-			domWidget.computeSize = function(width) {
-				return [width, previewOn ? 46 + PREVIEW_H : 46];
-			};
-
 			node.onRemoved = function () {
 				const id = String(node.id);
 				clearTimeout(_nodeTimers.get(id));
