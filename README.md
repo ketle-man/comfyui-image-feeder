@@ -40,7 +40,7 @@ A ComfyUI custom node for looping through images in a folder with a visual libra
   - Works with both Nodes 2.0 (Modern Node Design) and the classic canvas view.
 
 - **i18n Support**:
-  - UI language is automatically detected from the browser's language setting.
+  - UI language follows ComfyUI's language setting (`Settings > Comfy > Locale`). Other languages fall back to English. Reload the page after changing it.
   - Supported: **English** / **日本語** / **中文（简体）**
 
 ## Installation

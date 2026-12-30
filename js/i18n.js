@@ -1,3 +1,5 @@
+import { app } from "../../scripts/app.js";
+
 const LOCALES = {
     en: {
         // image_library.js
@@ -147,17 +149,20 @@ const LOCALES = {
     },
 };
 
-function detectLang() {
-    const lang = (navigator.language || "en").toLowerCase();
-    if (lang.startsWith("ja")) return "ja";
-    if (lang.startsWith("zh")) return "zh";
+// ComfyUI の言語設定（Settings > Comfy > Locale）に従う。取得できない場合・未対応言語は英語。
+// 読み込み時点では設定が未取得のことがあるため、表示のたびに参照する。
+function currentLang() {
+    let locale = "en";
+    try {
+        locale = app.extensionManager?.setting?.get?.("Comfy.Locale") || "en";
+    } catch { /* 設定を取得できない場合は英語 */ }
+    locale = String(locale).toLowerCase();
+    if (locale.startsWith("ja")) return "ja";
+    if (locale.startsWith("zh")) return "zh";
     return "en";
 }
 
-const _lang = detectLang();
-const _locale = LOCALES[_lang] ?? LOCALES.en;
-
 export function t(key, ...args) {
-    const val = _locale[key] ?? LOCALES.en[key] ?? key;
+    const val = LOCALES[currentLang()][key] ?? LOCALES.en[key] ?? key;
     return typeof val === "function" ? val(...args) : val;
 }
