@@ -102,7 +102,7 @@ app.registerExtension({
 				if (on && lastPath) {
 					previewImg.style.visibility = "visible";
 					previewImg.src =
-						`/image_loop/thumbnail?path=${encodeURIComponent(lastPath)}&_t=${Date.now()}`;
+						api.apiURL(`/image_loop/thumbnail?path=${encodeURIComponent(lastPath)}&_t=${Date.now()}`);
 				}
 				updatePrevBtn(on);
 				const sz = node.computeSize();
@@ -212,7 +212,7 @@ app.registerExtension({
 					if (ps.on) {
 						ps.img.style.visibility = "visible";
 						ps.img.src =
-							`/image_loop/thumbnail?path=${encodeURIComponent(thumbnail_path)}&_t=${Date.now()}`;
+							api.apiURL(`/image_loop/thumbnail?path=${encodeURIComponent(thumbnail_path)}&_t=${Date.now()}`);
 					}
 				}
 			}

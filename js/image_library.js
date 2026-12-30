@@ -3,6 +3,7 @@
  * 左: フォルダツリー / 中: 画像グリッド / 右: ファイル情報
  */
 
+import { api } from "../../scripts/api.js";
 import { t } from "./i18n.js";
 
 export function openImageLibrary(node) {
@@ -239,7 +240,7 @@ function buildModal(node) {
     async function loadTree() {
         treeScroll.innerHTML = "";
         try {
-            const res  = await fetch("/image_loop/tree");
+            const res  = await api.fetchApi("/image_loop/tree");
             const data = await res.json();
             treeScroll.appendChild(buildRootRow());
             for (const item of data.tree ?? []) {
@@ -264,7 +265,7 @@ function buildModal(node) {
 
         try {
             const param = dirPath ? `?dir=${encodeURIComponent(dirPath)}` : "";
-            const res   = await fetch("/image_loop/images" + param);
+            const res   = await api.fetchApi("/image_loop/images" + param);
             const data  = await res.json();
             currentImages = data.images ?? [];
         } catch (e) {
@@ -317,7 +318,7 @@ function buildModal(node) {
         });
         const img = el("img");
         img.style.cssText = "width:100%;height:100%;object-fit:cover;";
-        img.src = `/image_loop/thumbnail?path=${encodeURIComponent(relPath)}`;
+        img.src = api.apiURL(`/image_loop/thumbnail?path=${encodeURIComponent(relPath)}`);
         img.onerror = () => { thumb.innerHTML = "🖼"; thumb.style.fontSize = "28px"; };
         thumb.appendChild(img);
 
@@ -360,7 +361,7 @@ function buildModal(node) {
         previewImg.style.display = "none";
 
         try {
-            const res  = await fetch(`/image_loop/image_info?path=${encodeURIComponent(relPath)}`);
+            const res  = await api.fetchApi(`/image_loop/image_info?path=${encodeURIComponent(relPath)}`);
             const data = await res.json();
             infoName.textContent  = data.name ?? fname;
             infoSize.textContent  = `${data.width} × ${data.height} px`;
@@ -370,7 +371,7 @@ function buildModal(node) {
             infoSize.textContent = t("lib.info_error");
         }
 
-        previewImg.src = `/image_loop/thumbnail?path=${encodeURIComponent(relPath)}`;
+        previewImg.src = api.apiURL(`/image_loop/thumbnail?path=${encodeURIComponent(relPath)}`);
         previewImg.style.display = "block";
     }
 
@@ -440,7 +441,7 @@ function buildModal(node) {
 
     async function refreshPresetSelect() {
         try {
-            const res = await fetch("/image_feeder/presets");
+            const res = await api.fetchApi("/image_feeder/presets");
             allPresets = await res.json();
         } catch {
             allPresets = {};
@@ -482,7 +483,7 @@ function buildModal(node) {
         if (allPresets[name] && !confirm(t("lib.confirm_overwrite", name))) return;
         const sel = [...checkedFiles].filter(f => currentImages.includes(f));
         try {
-            await fetch("/image_feeder/presets", {
+            await api.fetchApi("/image_feeder/presets", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name, directory: currentDir, selected_files: sel }),
@@ -501,7 +502,7 @@ function buildModal(node) {
         if (!name) return;
         if (!confirm(t("lib.confirm_delete", name))) return;
         try {
-            await fetch(`/image_feeder/presets/${encodeURIComponent(name)}`, { method: "DELETE" });
+            await api.fetchApi(`/image_feeder/presets/${encodeURIComponent(name)}`, { method: "DELETE" });
             await refreshPresetSelect();
             statusMsg.textContent = t("lib.status_deleted", name);
         } catch {

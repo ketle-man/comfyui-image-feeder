@@ -25,6 +25,16 @@ def get_allowed_base() -> str:
     return os.path.join(folder_paths.base_path, "user", "default", "image-loop-data")
 
 
+def _reject_absolute(value: str):
+    """
+    絶対パス・ドライブ指定・UNCパスを文字列だけで判定して拒否する。
+    Windowsでは realpath/isfile にUNCパスを渡しただけでそのホストへ接続し、
+    NTLM認証情報が送られうるため、必ずファイルシステムに触れる前に呼ぶこと。
+    """
+    if value.startswith(("/", "\\")) or os.path.splitdrive(value)[0]:
+        raise ValueError("Access denied: path must be relative to the image-loop-data folder")
+
+
 def resolve_safe_path(subdirectory: str) -> str:
     """
     ユーザー入力のサブディレクトリ名を受け取り、
@@ -33,6 +43,7 @@ def resolve_safe_path(subdirectory: str) -> str:
     allowed_base = os.path.realpath(get_allowed_base())
     if not subdirectory:
         return allowed_base
+    _reject_absolute(subdirectory)
     candidate = os.path.realpath(os.path.join(allowed_base, subdirectory))
     if candidate != allowed_base and not candidate.startswith(allowed_base + os.sep):
         raise ValueError("Access denied: directory must be within the image-loop-data folder")
@@ -129,6 +140,7 @@ def _setup_routes():
         async def api_thumbnail(request):
             rel = request.query.get("path", "")
             try:
+                _reject_absolute(rel)
                 base = os.path.realpath(get_allowed_base())
                 full = os.path.realpath(os.path.join(base, rel))
                 if not (full == base or full.startswith(base + os.sep)):
@@ -156,6 +168,7 @@ def _setup_routes():
         async def api_image_info(request):
             rel = request.query.get("path", "")
             try:
+                _reject_absolute(rel)
                 base = os.path.realpath(get_allowed_base())
                 full = os.path.realpath(os.path.join(base, rel))
                 if not (full == base or full.startswith(base + os.sep)):
@@ -331,12 +344,14 @@ class ImageFeeder:
         current_file = files[min(index, total_in_range - 1)]
         thumbnail_path = (directory.rstrip("/\\") + "/" + current_file) if directory else current_file
 
+        # 実行元のクライアントだけに送る。省略すると全タブへ配信され、同じノードIDを持つ
+        # 別タブのループが混線する。client_id の無い実行（API直接投入など）は従来通り全体へ送る
         PromptServer.instance.send_sync("image_loop_node_sync", {
             "node_id": unique_id,
             "next_index": next_index if has_next else 0,
             "has_next": has_next,
             "thumbnail_path": thumbnail_path,
-        })
+        }, getattr(PromptServer.instance, "client_id", None) or None)
 
         first_img = output_images[0]
         h, w = first_img.shape[1], first_img.shape[2]
